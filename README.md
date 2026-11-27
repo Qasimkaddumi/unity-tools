@@ -3,7 +3,7 @@
 A modular set of drop-in tools and services for any Unity project.
 
 - **Package:** `com.kaddumi.unity-tools`
-- **Version:** `0.1.0`
+- **Version:** `0.2.0`
 - **Unity:** `6000.3` or newer
 - **Dependencies:** `com.unity.ugui` (2.0.0), `com.unity.timeline` (1.8.12), `com.unity.modules.video` (1.0.0)
 - **Author:** [Qasim Kaddumi](https://qasimkaddumi.github.io/portfolio/)
