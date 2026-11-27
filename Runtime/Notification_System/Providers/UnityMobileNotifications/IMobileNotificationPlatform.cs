@@ -20,6 +20,7 @@ namespace Kaddumi.UnityTools.Notifications.Providers
         event Action<string> PushTokenChanged;
 
         void Initialize();
+        void SetPushConsent(bool granted);
         NotificationPermission GetPermissionStatus();
         void RequestPermission(Action<NotificationPermission> onComplete);
         void OpenSettings();

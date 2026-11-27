@@ -70,6 +70,8 @@ namespace Kaddumi.UnityTools.Notifications.Providers
             onComplete?.Invoke();
         }
 
+        public void SetConsent(bool granted) => platform?.SetPushConsent(granted);
+
         public NotificationPermission GetPermissionStatus() =>
             IsInitialized ? platform.GetPermissionStatus() : NotificationPermission.NotDetermined;
 

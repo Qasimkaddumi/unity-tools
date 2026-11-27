@@ -32,6 +32,9 @@ namespace Kaddumi.UnityTools.Notifications.Providers
             AndroidNotificationCenter.OnNotificationReceived += data => Received?.Invoke(Map(data, false));
         }
 
+        // Unity Mobile Notifications doesn't do push on Android.
+        public void SetPushConsent(bool granted) { }
+
         public NotificationPermission GetPermissionStatus()
         {
             switch (AndroidNotificationCenter.UserPermissionToPost)

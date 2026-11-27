@@ -68,13 +68,29 @@ namespace Kaddumi.UnityTools.Notifications.Providers
             }
         }
 
+        /// <summary>Last consent passed in; without it the provider holds back its push token.</summary>
+        public bool PushConsent { get; private set; } = true;
+
         public void Initialize(Action onComplete)
         {
             IsInitialized = true;
-            PushToken = "debug-" + Guid.NewGuid().ToString("N").Substring(0, 12);
-            Log($"Initialized (push token {PushToken})");
+            if (PushConsent) PushToken = NewToken();
+            Log($"Initialized (push token {PushToken ?? "held until consent"})");
             onComplete?.Invoke();
         }
+
+        public void SetConsent(bool granted)
+        {
+            PushConsent = granted;
+            if (granted && IsInitialized && PushToken == null)
+            {
+                PushToken = NewToken();
+                Log($"Consent given, push token {PushToken}");
+                OnPushTokenChanged?.Invoke(PushToken);
+            }
+        }
+
+        private static string NewToken() => "debug-" + Guid.NewGuid().ToString("N").Substring(0, 12);
 
         public NotificationPermission GetPermissionStatus() => Permission;
 
@@ -190,7 +206,7 @@ namespace Kaddumi.UnityTools.Notifications.Providers
         /// <summary>Simulates the push backend rotating this device's token.</summary>
         public void SimulateTokenRefresh()
         {
-            PushToken = "debug-" + Guid.NewGuid().ToString("N").Substring(0, 12);
+            PushToken = NewToken();
             Log($"Push token refreshed: {PushToken}");
             OnPushTokenChanged?.Invoke(PushToken);
         }

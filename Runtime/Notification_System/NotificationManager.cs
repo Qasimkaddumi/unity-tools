@@ -1,3 +1,6 @@
+using Kaddumi.UnityTools.Auth;
+using Kaddumi.UnityTools.Auth.Core;
+using Kaddumi.UnityTools.Consent;
 using Kaddumi.UnityTools.Notifications.Core;
 using Kaddumi.UnityTools.Notifications.Data;
 using Kaddumi.UnityTools.Notifications.Providers;
@@ -94,6 +97,13 @@ namespace Kaddumi.UnityTools.Notifications
                 earlyOpenedHandlers = null;
             }
 
+            // Push consent must be known before providers initialize, so none registers early.
+            Service.SetPushConsent(ResolvePushConsent());
+            if (config != null && config.RequireConsentForPush && ConsentService.Instance != null)
+            {
+                ConsentService.Instance.OnConsentChanged += HandleConsentChanged;
+            }
+
             var selected = new List<NotificationProviderSO>();
             foreach (var providerSO in providers)
             {
@@ -125,6 +135,13 @@ namespace Kaddumi.UnityTools.Notifications
 
             HandleAppOpened();
 
+            if (config != null && config.SyncAuthUserId && AuthManager.Instance != null)
+            {
+                AuthManager.Instance.OnSignedIn += HandleSignedIn;
+                AuthManager.Instance.OnSignedOut += HandleSignedOut;
+                SyncAuthUser();
+            }
+
             // Don't hold up startup on the permission prompt: the user may take a while to answer,
             // and ServiceLocator would time out waiting.
             onComplete?.Invoke();
@@ -135,6 +152,53 @@ namespace Kaddumi.UnityTools.Notifications
                 RequestPermission();
             }
         }
+
+        private void OnDestroy()
+        {
+            if (ConsentService.Instance != null) ConsentService.Instance.OnConsentChanged -= HandleConsentChanged;
+            if (AuthManager.Instance != null)
+            {
+                AuthManager.Instance.OnSignedIn -= HandleSignedIn;
+                AuthManager.Instance.OnSignedOut -= HandleSignedOut;
+            }
+        }
+
+        // --- Consent and auth -------------------------------------------------
+
+        private bool ResolvePushConsent()
+        {
+            if (config == null || !config.RequireConsentForPush) return true;
+            if (ConsentService.Instance == null)
+            {
+                Debug.LogWarning("[NotificationManager] RequireConsentForPush is on but there's no ConsentService; push stays off.");
+                return false;
+            }
+            return ConsentService.Instance.IsConsentGranted;
+        }
+
+        private void HandleConsentChanged(bool granted)
+        {
+            Service.SetPushConsent(granted);
+            Debug.Log($"[NotificationManager] Push consent {(granted ? "granted" : "withdrawn")}.");
+            if (granted) SyncAuthUser(); // a user ID set while consent was pending was refused
+        }
+
+        private void HandleSignedIn(AuthUser user) => SyncAuthUser();
+
+        private void HandleSignedOut()
+        {
+            if (CanSyncUserId()) Service.SetExternalUserId(null, WrapLog(null));
+        }
+
+        private void SyncAuthUser()
+        {
+            var user = AuthManager.Instance != null ? AuthManager.Instance.CurrentUser : null;
+            if (user != null && CanSyncUserId()) Service.SetExternalUserId(user.UserId, WrapLog(null));
+        }
+
+        private bool CanSyncUserId() =>
+            isReady && config != null && config.SyncAuthUserId && Service.PushConsent &&
+            Service.SupportsPush(NotificationCapability.UserTags);
 
         private void OnApplicationPause(bool paused)
         {

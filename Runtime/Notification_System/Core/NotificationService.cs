@@ -83,6 +83,7 @@ namespace Kaddumi.UnityTools.Notifications.Core
             if (provider is IPushNotificationProvider push)
             {
                 push.OnPushTokenChanged += token => HandleToken(push, token);
+                push.SetConsent(PushConsent); // before Initialize, so nothing registers without consent
             }
 
             providers.Add(provider);
@@ -306,6 +307,32 @@ namespace Kaddumi.UnityTools.Notifications.Core
 
         // --- Push -------------------------------------------------------------
 
+        /// <summary>Whether push providers may register with their backends. True unless consent is withheld.</summary>
+        public bool PushConsent { get; private set; } = true;
+
+        /// <summary>
+        /// Passes the user's push consent to every push provider. Set it before registering providers when
+        /// consent is required, so they don't register on init. Push operations fail while it is false.
+        /// </summary>
+        public void SetPushConsent(bool granted)
+        {
+            PushConsent = granted;
+            foreach (var provider in providers)
+            {
+                if (provider is IPushNotificationProvider push) push.SetConsent(granted);
+            }
+        }
+
+        /// <summary>True when at least one push provider supports <paramref name="capability"/>.</summary>
+        public bool SupportsPush(NotificationCapability capability)
+        {
+            foreach (var push in FindPush())
+            {
+                if ((push.Capabilities & capability) != 0) return true;
+            }
+            return false;
+        }
+
         public void SubscribeToTopic(string topic, Action<NotificationResult> onComplete) =>
             FanOutPush(NotificationCapability.Topics, (p, cb) => p.SubscribeToTopic(topic, cb), onComplete);
 
@@ -335,6 +362,13 @@ namespace Kaddumi.UnityTools.Notifications.Core
             {
                 onComplete?.Invoke(NotificationResult.Fail(NotificationErrorType.ProviderNotAvailable,
                     $"No registered push provider supports {capability}."));
+                return;
+            }
+
+            if (!PushConsent)
+            {
+                onComplete?.Invoke(NotificationResult.Fail(NotificationErrorType.PermissionDenied,
+                    "Push is on hold until the user gives consent."));
                 return;
             }
 

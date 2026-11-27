@@ -17,7 +17,11 @@ namespace Kaddumi.UnityTools.Notifications.Providers
     {
         private readonly bool registerForPush;
         private readonly bool provisional;
+        private bool pushConsent = true;
+        private bool initialized;
         private string lastOpenedKey;
+
+        private bool ShouldRegisterForPush => registerForPush && pushConsent;
 
         public IosNotificationPlatform(bool registerForPush, bool provisional)
         {
@@ -40,8 +44,22 @@ namespace Kaddumi.UnityTools.Notifications.Providers
             iOSNotificationCenter.OnNotificationReceived += n => Received?.Invoke(Map(n, false, null));
             iOSNotificationCenter.OnRemoteNotificationReceived += n => Received?.Invoke(Map(n, false, null));
 
-            // Already authorized in an earlier session: fetch the push token without a prompt.
-            if (registerForPush && GetPermissionStatus() != NotificationPermission.NotDetermined)
+            initialized = true;
+            FetchTokenIfAuthorized();
+        }
+
+        public void SetPushConsent(bool granted)
+        {
+            bool wasAllowed = pushConsent;
+            pushConsent = granted;
+            if (granted && !wasAllowed && initialized) FetchTokenIfAuthorized();
+        }
+
+        /// <summary>Already authorized (e.g. in an earlier session): register for push without a prompt.</summary>
+        private void FetchTokenIfAuthorized()
+        {
+            var status = GetPermissionStatus();
+            if (ShouldRegisterForPush && (status == NotificationPermission.Granted || status == NotificationPermission.Provisional))
             {
                 RequestPermission(null);
             }
@@ -68,7 +86,7 @@ namespace Kaddumi.UnityTools.Notifications.Providers
             var options = AuthorizationOption.Alert | AuthorizationOption.Badge | AuthorizationOption.Sound;
             if (provisional) options |= AuthorizationOption.Provisional;
 
-            var request = new AuthorizationRequest(options, registerForPush);
+            var request = new AuthorizationRequest(options, ShouldRegisterForPush);
             MobileNotificationPolling.PollUntil(() => request.IsFinished, () =>
             {
                 if (!string.IsNullOrEmpty(request.Error))

@@ -31,6 +31,15 @@ namespace Kaddumi.NotificationTests
             onComplete?.Invoke();
         }
 
+        public readonly List<bool> Consents = new List<bool>();
+        public bool ConsentBeforeInit;
+
+        public void SetConsent(bool granted)
+        {
+            if (!IsInitialized) ConsentBeforeInit = true;
+            Consents.Add(granted);
+        }
+
         public void RaiseToken(string token)
         {
             PushToken = token;
@@ -363,6 +372,54 @@ namespace Kaddumi.NotificationTests
 
             Assert.IsTrue(result.Value.Success);
             Assert.AreEqual("player-1", local.ExternalUserId);
+        }
+
+        // --- Push consent -----------------------------------------------------
+
+        [Test]
+        public void PushConsent_IsPassedToProvidersBeforeTheyInitialize()
+        {
+            var held = new NotificationService(config, () => now);
+            held.SetPushConsent(false);
+            var fcm = new FakePushProvider("fcm");
+            held.RegisterProvider(fcm, null);
+
+            Assert.IsTrue(fcm.ConsentBeforeInit);
+            CollectionAssert.AreEqual(new[] { false }, fcm.Consents);
+
+            held.SetPushConsent(true);
+            CollectionAssert.AreEqual(new[] { false, true }, fcm.Consents);
+        }
+
+        [Test]
+        public void PushConsent_HoldsTheTokenUntilGranted()
+        {
+            var held = new NotificationService(config, () => now);
+            held.SetPushConsent(false);
+            var debug = new DebugNotificationProvider(autoTick: false, logToConsole: false, clock: () => now);
+            var tokens = new List<string>();
+            held.OnPushTokenChanged += (_, token) => tokens.Add(token);
+            held.RegisterProvider(debug, null);
+
+            Assert.IsNull(debug.PushToken);
+            Assert.AreEqual(0, held.PushTokens.Count);
+
+            held.SetPushConsent(true);
+            Assert.AreEqual(1, tokens.Count);
+            Assert.AreEqual(debug.PushToken, held.PushTokens[DebugNotificationProvider.ProviderName]);
+        }
+
+        [Test]
+        public void PushOperations_FailWhileConsentIsWithheld()
+        {
+            service.SetPushConsent(false);
+
+            NotificationResult? result = null;
+            service.SubscribeToTopic("news", r => result = r);
+
+            Assert.IsFalse(result.Value.Success);
+            Assert.AreEqual(NotificationErrorType.PermissionDenied, result.Value.Error.Type);
+            CollectionAssert.IsEmpty(local.Topics);
         }
 
         // --- Permission -------------------------------------------------------

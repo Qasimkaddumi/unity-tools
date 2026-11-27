@@ -48,6 +48,15 @@ namespace Kaddumi.UnityTools.Notifications.Data
         [Tooltip("Local hour (0-23) quiet hours end. May be smaller than the start to cross midnight.")]
         [Range(0, 23)] public int QuietEndHour = 8;
 
+        [Header("Push")]
+        [Tooltip("Hold push registration (device token, user ID, tags) until ConsentService reports consent. Needs a " +
+                 "ConsentService in the scene; without one, push stays off.")]
+        public bool RequireConsentForPush = false;
+
+        [Tooltip("Link the user signed in through AuthManager as the push external user ID, and clear it on sign-out, " +
+                 "so your backend can target a user on every device. Only used by providers that support user IDs.")]
+        public bool SyncAuthUserId = true;
+
         [Header("Re-engagement")]
         [Tooltip("Scheduled every time the app goes to the background and cancelled when the player returns, " +
                  "e.g. \"Your energy is full!\" 24 hours later. Leave empty to disable.")]

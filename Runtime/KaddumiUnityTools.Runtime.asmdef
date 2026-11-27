@@ -5,7 +5,8 @@
         "GUID:6055be8ebefd69e48b49212b09b47b2f",
         "Unity.Timeline",
         "Unity.Notifications.Android",
-        "Unity.Notifications.iOS"
+        "Unity.Notifications.iOS",
+        "OneSignal.Core"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

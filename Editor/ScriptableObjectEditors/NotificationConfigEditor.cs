@@ -18,6 +18,8 @@ namespace Kaddumi.UnityTools.EditorTools.ScriptableObjectEditors
         private SerializedProperty _quietStartHour;
         private SerializedProperty _quietEndHour;
         private SerializedProperty _comebackReminder;
+        private SerializedProperty _requireConsentForPush;
+        private SerializedProperty _syncAuthUserId;
 
         private void OnEnable()
         {
@@ -32,6 +34,8 @@ namespace Kaddumi.UnityTools.EditorTools.ScriptableObjectEditors
             _quietStartHour = serializedObject.FindProperty(nameof(NotificationConfig.QuietStartHour));
             _quietEndHour = serializedObject.FindProperty(nameof(NotificationConfig.QuietEndHour));
             _comebackReminder = serializedObject.FindProperty(nameof(NotificationConfig.ComebackReminder));
+            _requireConsentForPush = serializedObject.FindProperty(nameof(NotificationConfig.RequireConsentForPush));
+            _syncAuthUserId = serializedObject.FindProperty(nameof(NotificationConfig.SyncAuthUserId));
         }
 
         public override void OnInspectorGUI()
@@ -47,6 +51,13 @@ namespace Kaddumi.UnityTools.EditorTools.ScriptableObjectEditors
                                     "Define Symbols for Android and iOS.",
                 MessageType.Warning);
             EditorGUILayout.Space(4);
+#endif
+
+#if FIREBASE_MESSAGING_SDK_INSTALLED
+            SOEditorKit.MissingWarning(AssetDatabase.FindAssets("google-services").Length == 0,
+                "Firebase Messaging: google-services.json isn't in the project, so FCM won't work on Android.");
+            SOEditorKit.MissingWarning(AssetDatabase.FindAssets("GoogleService-Info").Length == 0,
+                "Firebase Messaging: GoogleService-Info.plist isn't in the project, so FCM won't work on iOS.");
 #endif
 
             using (SOEditorKit.Box())
@@ -102,6 +113,14 @@ namespace Kaddumi.UnityTools.EditorTools.ScriptableObjectEditors
                         EditorGUILayout.LabelField(summary, EditorStyles.wordWrappedMiniLabel);
                     }
                 }
+            }
+            EditorGUILayout.Space(6);
+
+            using (SOEditorKit.Box())
+            {
+                SOEditorKit.SectionHeader("Push");
+                EditorGUILayout.PropertyField(_requireConsentForPush);
+                EditorGUILayout.PropertyField(_syncAuthUserId, new GUIContent("Sync Auth User ID"));
             }
             EditorGUILayout.Space(6);
 

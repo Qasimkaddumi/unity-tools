@@ -17,6 +17,13 @@ namespace Kaddumi.UnityTools.Notifications.Interfaces
         /// <summary>Raised when the token is first received and whenever the backend rotates it.</summary>
         event Action<string> OnPushTokenChanged;
 
+        /// <summary>
+        /// Whether the user consented to push registration. Called before <see cref="INotificationProvider.Initialize"/>
+        /// and again whenever consent changes. While false the provider must not register with its backend or
+        /// send device data; when it turns true the provider registers and reports its token.
+        /// </summary>
+        void SetConsent(bool granted);
+
         void SubscribeToTopic(string topic, Action<NotificationResult> onComplete);
 
         void UnsubscribeFromTopic(string topic, Action<NotificationResult> onComplete);
